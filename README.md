@@ -87,3 +87,7 @@ https://vrdog28.github.io/BrowserLinux/wiki
 
 Browser Linux is not a real Linux Distro.
 Instead it is a open source project designed to replicate Linux.
+
+## ! Update 24/10/2026 (EU Format)
+
+After one of my drives failed i lost very many progress V3.0.0 will be delayed by months
