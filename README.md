@@ -15,19 +15,6 @@ It is **not an emulator** and does not running a Linux kernel. Instead, it imple
 
 ---
 
-## So what makes it unique?
-
-Contrary to common online shells, BrowserLinux is more than just a toy shell.
-
-It provides:
-
-- file storage (via `.fs1` files)
-- file structure (`/bin`, `/etc`, `/usr`, etc.)
-- executable scripts written in JavaScript & Bash
-- system configuration and logging (/var/syslog.log)
-
----
-
 ![](https://github.com/VRDog28/BrowserLinux/blob/main/screenshots/screenshot14.png)
 ![](https://github.com/VRDog28/BrowserLinux/blob/main/screenshots/screenshot10.png)
 
@@ -41,10 +28,10 @@ It provides:
 
 ---
 
-## 📦 Features
+## Features
 
 - many built-in commands (`ls`, `cd`, `rm`, etc)
-- Custom file system format (`fs1`)
+- Custom file system format (`fs1`, `fs2` in newer versions)
 - Config system (`/etc`)
 - Logging (`/var/syslog.log`)
 - Package Manager (`ggp`)
@@ -59,17 +46,16 @@ https://vrdog28.github.io/BrowserLinux/wiki
 
 ---
 
-## 🔢 Current Version
+## Current Version
 
-**2.0.0**
+**2.1.0**
 
 ---
 
-## 🔮 Roadmap (V3.0.0)
+## Roadmap (V3.0.0)
 
-- Multi boot (`mfs1`)
 - USB (`/media`)
-- Developer Mode (`/dev/bin`)
+- FFMPEG (`ffmpeg`)
 - Much more!
 
 ---
@@ -91,3 +77,4 @@ Instead it is a open source project designed to replicate Linux.
 ## ! Update 24/10/2026 (EU Format)
 
 After one of my drives failed i lost very many progress V3.0.0 will be delayed by months
+Actually might be releasing sooner than expected
