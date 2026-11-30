@@ -6,7 +6,7 @@ BrowserLinux is a **full custom OS created with pure JavaScript**, running insid
 
 It is **not an emulator** and does not running a Linux kernel. Instead, it implements core OS concepts from scratch, including:
 - a custom kernel (BrowserLinux Kernel)
-- a virtual filesystem (fs1)
+- a virtual filesystem (fs1/fs2)
 - a command-line shell
 - userland utilities (100+ commands)
 - boot process and configuration system (/etc)
