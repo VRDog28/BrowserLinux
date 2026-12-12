@@ -11,3 +11,5 @@ To disable:
 Disable kernel verification  
 To fix:  
 Recovery mode
+
+Recovery mode doesn't work on version V3.0.0+
