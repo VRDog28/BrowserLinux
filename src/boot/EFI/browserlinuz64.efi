@@ -1,0 +1,92 @@
+// BrowserLinux Boot Manager
+function parseArrayString(text) {
+
+    const match = text.match(/^[A-Z_]+=\[(.*)\]$/);
+
+    if (!match) {
+        return [];
+    }
+
+    return match[1]
+        .split(",")
+        .map(v => Number(v.trim()))
+        .filter(v => !Number.isNaN(v));
+}
+
+let entrys = parseArrayString(
+    window.fs.files["/EFI/browserlinux/browserlinuz64.cfg"]
+);
+
+
+if (entrys.length === 1) {
+
+    bootPartition(entrys[0]);
+}
+
+
+else if (entrys.length > 1) {
+    screen.innerHTML = "";
+    write("What operating system do you want to boot?\n\n");
+
+    for (let i = 0; i < entrys.length; i++) {
+
+        write(
+            `${i + 1}. Browserlinux (On partition ${entrys[i]})\n`
+        );
+    }
+
+    write("\nPress a number key to boot.\n");
+
+    async function bootListener(e) {
+
+        const key = Number(e.key);
+
+        if (
+            Number.isNaN(key) ||
+            key < 1 ||
+            key > entrys.length
+        ) {
+            return;
+        }
+
+        document.removeEventListener("keydown", bootListener);
+
+        const selectedPartition = entrys[key - 1];
+        screen.innerHTML = "";
+        await wait(1000);
+        bootPartition(selectedPartition);
+    }
+
+    document.addEventListener("keydown", bootListener);
+}
+
+else {
+
+    write("No boot entries found.\n");
+}
+
+async function bootPartition(partition) {
+
+    window.currentPartition = partition;
+
+    window.fs = await parseFS1(
+        await parseHelper(window.fs1Text, window.currentPartition)
+    );
+
+    let sda = window.fs1Text;
+
+    window.sda = sda;
+
+    if (window.fs.files["/dev/sda"] == "*") {
+
+        window.fs.files["/dev/sda"] = window.sda;
+
+    } else {
+
+        window.sda = window.fs.files["/dev/sda"];
+
+        sda = window.fs.files["/dev/sda"];
+    }
+
+    runFile("/krnl/kernel.js");
+}

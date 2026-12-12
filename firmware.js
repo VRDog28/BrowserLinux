@@ -1,4 +1,6 @@
 const screen = document.getElementById("screen");
+let hasBooted = false;
+let inOs = false;
 let sda = null;
 let bios = false;
 let fs1Text = null;
@@ -20,7 +22,50 @@ function write(text, color, bg) {
 function wait(ms) {
     return new Promise(resolve => setTimeout(resolve, ms));
 }
+function parseHelper(text, partition=2) {
+    const lines = text.split("\n").map(l => l.trimEnd());
+    let result = "";
+    let name
+    let start
+    let i = 0
+    let skip = 0
+    let length = 0
+    for (const line of lines) {
+        if (skip > 0) {
+            i++;
+            skip--;
+            continue;
+        }
+        if (line.startsWith("--partition") && skip == 0) {
+            if (Number(line.split(" ")[1]) == partition) {
+                start = i + 1;
+                length = Number(line.split(" ")[2]);
+                // console.log(Number(line.split(" ")[1]) + " Matches: " + partition + " At index: " + i)
+                break;
+            } else {
+                skip = Number(line.split(" ")[2])
+            }
+        }
+        i++
+    }
+    let index = 0;
+    for (const line of lines) {
+        if (index == start) {
+            // console.log(length);
+            for (let i = 0; i < length; i++) {
+                result = result + lines[start + i] + "\n";
+            }
+            break;
+        }
+        index++;
+    }
+    // console.log(result);
+    if (result) {
+        return result;
+    }
+}
 function parseFS1(text) {
+    console.log(text);
     const lines = text.split("\n").map(l => l.trimEnd());
     let i = 0;
     const parsedFS = {
@@ -116,6 +161,13 @@ async function runFile(path) {
         write("Error running " + path + ": " + e.message + "\n");
     }
 }
+async function runJS(code) {
+    try {
+        await new Function(`return (async ()=>{ ${code} })();`)();
+    } catch (e) {
+        write("Error\n");
+    }
+}
 async function minimalSave() {
     if (!fs1FileHandle) return;
     const lines = ["fs1", "--folders", ...fs.folders, "--files"];
@@ -165,39 +217,54 @@ async function verifyKernel(silent = false) {
 }
 async function startBIOS() {
     screen.innerHTML = "";
-    let enterBIOS = false;
 
+    let enterBIOS = false;
+    let enterBootMenu = false;
+    let bootOrder = false;
     const biosListener = (e) => {
-        if (e.key.toLowerCase() === "b") {
+        const key = e.key.toLowerCase();
+
+        if (key === "b") {
             enterBIOS = true;
+        }
+
+        if (e.key === "Enter") {
+            enterBootMenu = true;
+        }
+        if (e.key === "o") {
+            bootOrder = true;
         }
     };
 
     document.addEventListener("keydown", biosListener);
+
     write(`
   _           _          ______ _                                      
  | |         | |        |  ____(_)                                     
  | |     __ _| | _____  | |__   _ _ __ _ __ _____      ____ _ _ __ ___ 
  | |    / _\` | |/ / _ \\ |  __| | | '__| '_ \` _ \\ \\ /\\ / / _\` | '__/ _ \\
  | |___| (_| |   <  __/ | |    | | |  | | | | | \\ V  V / (_| | | |  __/
- |______\\__,_|_|\\_\\___| |_|    |_|_|  |_| |_| |_|\\_/\\_/ \\__,_|_|  \\___|
+ |______\\__,_|_|\\_\\___| |_|    |_|_|  |_| |_| |_|\\_/\\_/ \\__,_|_|  \\___/
 `);
+
     write("\n");
     await wait(250);
-    write("Lake Bios (c) 2026 Browser Linux\n");
-    await wait(1000);
+    write("Lake BIOS (c) 2026 Browser Linux\n");
+    await wait(800);
     write("BIOS DATE: 21/4/2026\n");
     write("CPU: Unknown\n");
     await wait(100);
     write("Memory: 500MB\n");
     await wait(100);
     write("Press B to enter BIOS\n");
+    write("Press O to change Boot Order\n");
+    write("Press ENTER for Boot Menu\n");
     await wait(100);
-    write("Press CTRL and R to restart\n");
-    await wait(500);
-    write(`Detected OS version: ${window.version || "Unknown"}\n`)
-    write("Storage device configured\n")
-    await wait(2500);
+    write("Press CTRL + R to restart\n");
+    await wait(800);
+    write("Storage device configured\n");
+
+    await wait(1500);
 
     document.removeEventListener("keydown", biosListener);
 
@@ -206,15 +273,51 @@ async function startBIOS() {
         BIOS();
         return;
     }
+
     await loadFont();
-    if (!window.skipKernelCheck) {
+
+    if (!window.skipKernelCheck && fs1Text.split("\n")[0].trim() == "fs1") {
         const ok = await verifyKernel();
         if (!ok) return;
     }
-    runFile("/krnl/kernel.js");
+
+    if (enterBootMenu) {
+        bootSelector();
+        return;
+    }
+    if (bootOrder) {
+        bootOrderMenu();
+        return;
+    }
+
+    if (fs1Text.split("\n")[0].trim() == "fs1") {
+        runFile("/krnl/kernel.js");
+        return;
+    }
+    const efiFiles = Object.keys(window.fs?.files || {})
+    .filter(p =>
+        typeof p === "string" &&
+        p.startsWith("/EFI/") &&
+        p.toLowerCase().endsWith(".efi")
+    );
+    if (navigator.locks) {
+        navigator.locks.request("browserlinux-keepalive", { mode: "shared" }, () => new Promise(() => {}));
+    }
+    if (efiFiles.length === 0) {
+        write("No bootable device found\n");
+    } else {
+        runFile(window.fs.files["/default/lake"]);
+    }
 }
 
 async function recoveryMode(list = []) {
+    if (window.version = "Unknown") {
+        screen.innerHTML = "";
+        write("Unsupported version!\n");
+        await wait(1500);
+        location.reload();
+        return;
+    }
     let mode = "user";
     if (list.length != 0) mode = "fix";
     screen.innerHTML = "";
@@ -436,17 +539,266 @@ async function BIOS() {
 
     render();
 }
-async function boot() {
-    await loadFont();
-    screen.innerHTML = "";
 
-    write("press enter to boot\n", "white");
+document.addEventListener("keydown", (e) => {
+    if (e.key === "F12" && !e.repeat && inOs) {
+        e.preventDefault();
+        location.reload();
+    }
+});
 
-    const handler = async (e) => {
+async function bootSelector() {
+    let selected = 0;
+
+
+    const efiFiles = Object.keys(window.fs?.files || {})
+        .filter(p =>
+            typeof p === "string" &&
+            p.startsWith("/EFI/") &&
+            p.toLowerCase().endsWith(".efi")
+        );
+
+    function cleanup() {
+        document.removeEventListener("keydown", handler);
+        screen.innerHTML = "";
+    }
+
+    function render() {
+        screen.innerHTML = "";
+
+        const ui = document.createElement("div");
+        ui.style.position = "fixed";
+        ui.style.inset = "0";
+        ui.style.background = "black";
+        ui.style.color = "white";
+        ui.style.fontFamily = "monospace";
+        ui.style.display = "flex";
+        ui.style.alignItems = "center";
+        ui.style.justifyContent = "center";
+
+        const box = document.createElement("div");
+        box.style.border = "2px solid gray";
+        box.style.padding = "20px";
+        box.style.minWidth = "420px";
+        box.style.background = "black";
+
+        const title = document.createElement("div");
+        title.textContent = "EFI Boot Manager";
+        title.style.marginBottom = "10px";
+        title.style.borderBottom = "1px solid gray";
+
+        box.appendChild(title);
+
+        if (efiFiles.length === 0) {
+            const msg = document.createElement("div");
+            msg.textContent = "No EFI boot entries found";
+            box.appendChild(msg);
+        } else {
+            for (let i = 0; i < efiFiles.length; i++) {
+                const row = document.createElement("div");
+
+
+                const name = window.fs.files[efiFiles[i]].split("\n")[0].slice(3);
+
+                row.textContent = (i === selected ? "> " : "  ") + name;
+
+                row.style.padding = "4px";
+                row.style.background = i === selected ? "#333" : "transparent";
+
+                box.appendChild(row);
+            }
+        }
+
+        const hint = document.createElement("div");
+        hint.textContent = "↑ ↓ navigate | ENTER boot | ESC exit";
+        hint.style.marginTop = "10px";
+        hint.style.fontSize = "12px";
+        hint.style.opacity = "0.7";
+
+        box.appendChild(hint);
+        ui.appendChild(box);
+        screen.appendChild(ui);
+    }
+
+    function handler(e) {
         if (e.repeat) return;
 
 
+        if (e.key === "ArrowUp") {
+            if (efiFiles.length > 0) {
+                selected = (selected - 1 + efiFiles.length) % efiFiles.length;
+                render();
+            }
+            return;
+        }
+
+        if (e.key === "ArrowDown") {
+            if (efiFiles.length > 0) {
+                selected = (selected + 1) % efiFiles.length;
+                render();
+            }
+            return;
+        }
+
         if (e.key === "Enter") {
+            cleanup();
+
+            if (efiFiles.length > 0) {
+                runFile(efiFiles[selected]);
+            } else {
+                runFile(window.fs.files["/default/lake"]);
+            }
+
+            return;
+        }
+
+        if (e.key === "Escape") {
+            cleanup();
+            boot();
+            return;
+        }
+    }
+
+    document.addEventListener("keydown", handler);
+
+    render();
+}
+async function bootOrderMenu() {
+    let selected = 0;
+
+    const efiFiles = Object.keys(window.fs?.files || {})
+        .filter(p =>
+            p.startsWith("/EFI/") &&
+            p.toLowerCase().endsWith(".efi")
+        );
+
+    function getDefault() {
+        return window.fs?.files?.["/default/lake"] || null;
+    }
+
+    async function setDefault(path) {
+        window.fs.files["/default/lake"] = path;
+        const lines = fs1Text.split("\n").map(l => l.trimEnd());
+        let index = 0
+        for (const line of lines) {
+            if (line == "/default/lake") {
+                index = index + 2;
+                found = true;
+                break; 
+            }
+            index++;
+        }
+        lines[index] = path;
+        fs1Text = lines.join("\n");
+        if (!fs1FileHandle) return;
+        try {
+            const writable = await fs1FileHandle.createWritable();
+            await writable.write(fs1Text);
+            await writable.close();
+        } catch (e) {
+            write("firmware: Failed to save: " + e.message + "\n");
+        }
+        window.fs1Text = fs1Text;     
+    }
+
+    function render() {
+        screen.innerHTML = "";
+
+        const box = document.createElement("div");
+        box.style.position = "fixed";
+        box.style.inset = "0";
+        box.style.background = "black";
+        box.style.color = "white";
+        box.style.fontFamily = "monospace";
+        box.style.display = "flex";
+        box.style.alignItems = "center";
+        box.style.justifyContent = "center";
+
+        const inner = document.createElement("div");
+        inner.style.border = "2px solid gray";
+        inner.style.padding = "20px";
+        inner.style.minWidth = "420px";
+
+        const title = document.createElement("div");
+        title.textContent = "Boot Order Configuration";
+        title.style.marginBottom = "10px";
+        title.style.borderBottom = "1px solid gray";
+
+        inner.appendChild(title);
+
+        const currentDefault = getDefault();
+
+        efiFiles.forEach((file, i) => {
+            const row = document.createElement("div");
+
+            const name = window.fs.files[file].split("\n")[0].slice(3);
+            const isDefault = currentDefault === file;
+
+            row.textContent =
+                (i === selected ? "> " : "  ") +
+                name +
+                (isDefault ? "  [DEFAULT]" : "");
+
+            row.style.padding = "4px";
+            row.style.background = i === selected ? "#333" : "transparent";
+
+            inner.appendChild(row);
+        });
+
+        const hint = document.createElement("div");
+        hint.textContent = "↑ ↓ select | ENTER set default | ESC exit";
+        hint.style.marginTop = "10px";
+        hint.style.fontSize = "12px";
+        hint.style.opacity = "0.7";
+
+        inner.appendChild(hint);
+        box.appendChild(inner);
+        screen.appendChild(box);
+    }
+
+    function cleanup() {
+        document.removeEventListener("keydown", handler);
+        screen.innerHTML = "";
+    }
+
+    function handler(e) {
+        if (e.repeat) return;
+
+        if (efiFiles.length === 0) return;
+
+        if (e.key === "ArrowUp") {
+            selected = (selected - 1 + efiFiles.length) % efiFiles.length;
+            render();
+        }
+
+        if (e.key === "ArrowDown") {
+            selected = (selected + 1) % efiFiles.length;
+            render();
+        }
+
+        if (e.key === "Enter") {
+            setDefault(efiFiles[selected]);
+            render();
+        }
+
+        if (e.key === "Escape") {
+            cleanup();
+            boot();
+            return
+        }
+    }
+
+    document.addEventListener("keydown", handler);
+    render();
+}
+async function boot() {
+    await loadFont();
+    screen.innerHTML = "";
+    inOs = false;
+    const handler = async (e) => {
+        if (e.repeat) return;
+        if (e.key === "F12") {
+            e.preventDefault();
             document.removeEventListener("keydown", handler);
 
             if (!fs1Text) {
@@ -454,7 +806,7 @@ async function boot() {
                     types: [{
                         description: "FS1 Files",
                         accept: {
-                            "text/plain": [".fs1"]
+                            "text/plain": [".fs1", ".fs2"]
                         }
                     }]
                 });
@@ -464,6 +816,7 @@ async function boot() {
 
                 const file = await handle.getFile();
                 fs1Text = await file.text();
+                window.fs1Text = fs1Text
             }
         }
         if (e.key.toLowerCase() === "d") {
@@ -471,6 +824,7 @@ async function boot() {
 
             try {
                 fs1Text = await loadFS1FromURL();
+                window.fs1Text = fs1Text
             } catch (err) {
                 write("Failed to load FS1 from internet\n", "red");
                 return;
@@ -478,11 +832,14 @@ async function boot() {
         }
 
         if (!fs1Text) return;
-
-
+        document.removeEventListener("keydown", handler);
 
         sda = fs1Text;
-        window.fs = parseFS1(fs1Text);
+        if (fs1Text.split("\n")[0].trim() == "fs1" && !hasBooted) {
+            window.fs = parseFS1(fs1Text);
+        } else if (!hasBooted) {
+            window.fs = parseFS1(parseHelper(fs1Text, 0));
+        }
         window.sda = sda;
         let version;
 
@@ -490,14 +847,13 @@ async function boot() {
 
         const kernelMatch = await checkSHA256("/krnl/kernel.js", kernelV1Hash);
 
-        if ("/etc/.version" in window.fs.files) {
+        if (window.fs.files.hasOwnProperty("/etc/.version")) {
             version = window.fs.files["/etc/.version"].trim();
         } else if (kernelMatch) {
             version = "1.0.0";
         } else {
             version = "Unknown";
         }
-
         window.version = version;
 
         if (window.fs.files["/dev/sda"] == "*") {
@@ -516,7 +872,8 @@ async function boot() {
                 return;
             }
         }
-
+        hasBooted = true;
+        inOs = true;
         await startBIOS();
     };
 
@@ -525,4 +882,5 @@ async function boot() {
 window.recoveryMode = recoveryMode;
 window.parseFS1 = parseFS1;
 window.write = write;
+window.runJS = runJS;
 boot();

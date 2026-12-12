@@ -6,7 +6,7 @@ BrowserLinux is a **full custom OS created with pure JavaScript**, running insid
 
 It is **not an emulator** and does not running a Linux kernel. Instead, it implements core OS concepts from scratch, including:
 - a custom kernel (BrowserLinux Kernel)
-- a virtual filesystem (fs1/fs2)
+- a virtual filesystem (fs1)
 - a command-line shell
 - userland utilities (100+ commands)
 - boot process and configuration system (/etc)
@@ -15,7 +15,21 @@ It is **not an emulator** and does not running a Linux kernel. Instead, it imple
 
 ---
 
-![](https://github.com/VRDog28/BrowserLinux/blob/main/screenshots/screenshot14.png)
+## So what makes it unique?
+
+Contrary to common online shells, BrowserLinux is more than just a toy shell.
+
+It provides:
+
+- file storage (via `.fs1` files)
+- file structure (`/bin`, `/etc`, `/usr`, etc.)
+- executable scripts written in JavaScript & Bash
+- system configuration and logging (/var/syslog.log)
+
+---
+
+![](https://github.com/VRDog28/BrowserLinux/blob/main/assets/example.gif)
+![](https://github.com/VRDog28/BrowserLinux/blob/main/screenshots/screenshot13.png)
 ![](https://github.com/VRDog28/BrowserLinux/blob/main/screenshots/screenshot10.png)
 
 ---
@@ -28,10 +42,10 @@ It is **not an emulator** and does not running a Linux kernel. Instead, it imple
 
 ---
 
-## Features
+## 📦 Features
 
 - many built-in commands (`ls`, `cd`, `rm`, etc)
-- Custom file system format (`fs1`, `fs2` in newer versions)
+- Custom file system format (`fs1`)
 - Config system (`/etc`)
 - Logging (`/var/syslog.log`)
 - Package Manager (`ggp`)
@@ -46,16 +60,17 @@ https://vrdog28.github.io/BrowserLinux/wiki
 
 ---
 
-## Current Version
+## 🔢 Current Version
 
-**2.1.0**
+**3.0.0**
 
 ---
 
-## Roadmap (V3.0.0)
+## 🔮 Roadmap (V3.0.0)
 
+- Multi boot (`mfs1`)
 - USB (`/media`)
-- FFMPEG (`ffmpeg`)
+- Developer Mode (`/dev/bin`)
 - Much more!
 
 ---

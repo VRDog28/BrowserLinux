@@ -1,1 +1,0 @@
-write(shell.userName + "\n");

@@ -1,0 +1,64 @@
+{
+  "partitions": [
+    {
+      "num": 0,
+      "name": "boot",
+      "meta": {
+        "/EFI": {
+          "writepermission": "4",
+          "readpermission": "4"
+        },
+        "/default": {
+          "writepermission": "4",
+          "readpermission": "4"
+        }
+      }
+    },
+    {
+      "num": 1,
+      "name": "root",
+      "meta": {
+        "/bin": {
+          "writepermission": "2",
+          "readpermission": "0"
+        },
+        "/etc": {
+          "writepermission": "3",
+          "readpermission": "3"
+        },
+        "/usr/share/fonts": {
+          "writepermission": "2",
+          "readpermission": "0"
+        },
+        "/usr/local/bin": {
+          "writepermission": "2",
+          "readpermission": "0"
+        },
+        "/usr/local/womki": {
+          "writepermission": "2",
+          "readpermission": "0"
+        },
+        "/usr/bin": {
+          "writepermission": "2",
+          "readpermission": "0"
+        },
+        "/var": {
+          "writepermission": "1",
+          "readpermission": "0"
+        },
+        "/krnl": {
+          "writepermission": "4",
+          "readpermission": "4"
+        },
+        "/dev": {
+          "writepermission": "2",
+          "readpermission": "0"
+        },
+        "/root": {
+          "writepermission": "4",
+          "readpermission": "4"
+        }
+      }
+    }
+  ]
+}

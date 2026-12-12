@@ -1,0 +1,57 @@
+Boot: Starting boot process
+systemd: Mounting Fs1 Filesystem
+systemd: Clearing /tmp
+systemd: Mounting boot
+Boot: Running config.js
+systemd: Starting Sound Service
+systemd: Starting Theme Service
+Boot: Running /boot/boot.js
+systemd: Starting Font Service
+systemd: Starting Boot Process
+systemd: Starting Write Service
+systemd: Starting Log Service
+Bash: Attempting to set variable
+Terminal: Starting main prompt
+Boot: Starting boot process
+systemd: Mounting Fs1 Filesystem
+systemd: Clearing /tmp
+systemd: Mounting boot
+Boot: Running config.js
+systemd: Starting Sound Service
+systemd: Starting Theme Service
+Boot: Running /boot/boot.js
+systemd: Starting Font Service
+systemd: Starting Boot Process
+systemd: Starting Write Service
+systemd: Starting Log Service
+Bash: Attempting to set variable
+Terminal: Starting main prompt
+Boot: Starting boot process
+systemd: Mounting Fs1 Filesystem
+systemd: Clearing /tmp
+systemd: Mounting boot
+Boot: Running config.js
+systemd: Starting Sound Service
+systemd: Starting Theme Service
+Boot: Running /boot/boot.js
+systemd: Starting Font Service
+systemd: Starting Boot Process
+systemd: Starting Write Service
+systemd: Starting Log Service
+Bash: Attempting to set variable
+Terminal: Starting main prompt
+Boot: Starting boot process
+systemd: Mounting Fs1 Filesystem
+systemd: Clearing /tmp
+systemd: Mounting boot
+Boot: Running config.js
+systemd: Starting Sound Service
+systemd: Starting Theme Service
+Boot: Running /boot/boot.js
+systemd: Starting Font Service
+systemd: Starting Boot Process
+systemd: Starting Write Service
+systemd: Starting Log Service
+Bash: Attempting to set variable
+Terminal: Starting main prompt
+

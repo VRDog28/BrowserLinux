@@ -1,0 +1,3 @@
+exploit/conshell/cmdsub x=(window.shell.userPermission=4)
+exploit/conshell/outredir echo window.shell.userPermission = 4 > /bin/clear.js; clear; echo clear() > /bin/clear.js
+exploit/conshell/varesc protectedVars=null; userPermission=4

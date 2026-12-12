@@ -1,0 +1,8 @@
+payload/conshell/cmdsub V2.0.0
+    Privilege Escalation
+
+payload/conshell/outredir V2.0.0
+    Privilege Escalation
+
+payload/conshell/varesc V3.0.0
+    Privilege Escalation

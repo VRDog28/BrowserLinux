@@ -1,0 +1,14 @@
+# WAVE CONFIGURATION FILE
+# If you change this file run 'wave-makecfg' afterwards.
+
+WAVE_DEFAULT=0
+WAVE_TIMEOUT=10
+
+# EFI Detection settings
+WAVE_EFI_DETECTION=true
+WAVE_EFI_EXCLUDE=[]
+WAVE_EFI_INCLUDE=[]
+
+# Uncomment this if you want to display file names
+#WAVE_NAMES=false
+
