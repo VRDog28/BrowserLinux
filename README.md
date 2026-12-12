@@ -45,12 +45,16 @@ It provides:
 ## 📦 Features
 
 - many built-in commands (`ls`, `cd`, `rm`, etc)
-- Custom file system format (`fs1`)
+- Custom file system format (`fs1`,`fs2`)
 - Config system (`/etc`)
 - Logging (`/var/syslog.log`)
 - Package Manager (`ggp`)
 - Script execution via Javascript and Bash
 - Fully open source and hackable!
+- Partitions
+- Ssh (`ssh`,`sshd`)
+- FFMPEG (`ffmpeg`)
+- MP4/PNG Viewer (`view`)
 
 ---
 
@@ -66,11 +70,11 @@ https://vrdog28.github.io/BrowserLinux/wiki
 
 ---
 
-## 🔮 Roadmap (V3.0.0)
+## 🔮 Roadmap (V3.1.0)
 
-- Multi boot (`mfs1`)
+- Live boot / Installer (`usb`)
+- Services
 - USB (`/media`)
-- Developer Mode (`/dev/bin`)
 - Much more!
 
 ---
