@@ -11,4 +11,4 @@ You might think you need sudo to powerwash but there is a handy way to bypass th
 - save and exit and **force** reboot your system using `CTRL + R`
 - after booting type `powerwash` and if you've done it correctly it should ask for confirmation type `y` and it should powerwash and reset your system
 ## ⚠️ NOTE
-On version 2.0.0 powerwash does not require sudo!
+On version 2.0.0-2.1.0 powerwash does not require sudo!
