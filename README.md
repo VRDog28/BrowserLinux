@@ -38,7 +38,7 @@ It provides:
 
 - Start the project in your browser  
 - Press **D** for quick mode (no saving)  
-- Press **Enter** to load a `.fs1` file
+- Press **F12** to load a `.fs1` file
 
 ---
 
