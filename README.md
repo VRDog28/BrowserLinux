@@ -66,7 +66,7 @@ https://vrdog28.github.io/BrowserLinux/wiki
 
 ## 🔢 Current Version
 
-**3.0.0**
+**3.0.1**
 
 ---
 
