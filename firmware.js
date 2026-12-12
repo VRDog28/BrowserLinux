@@ -119,9 +119,9 @@ async function loadFont() {
 async function pickFS1() {
     const [handle] = await window.showOpenFilePicker({
         types: [{
-            description: "FS1 Files",
+            description: "FS1/FS2 Files",
             accept: {
-                "text/plain": [".fs1"]
+                "text/plain": [".fs1",".fs2"]
             }
         }]
     });
@@ -129,10 +129,10 @@ async function pickFS1() {
     return await file.text();
 }
 async function loadFS1FromURL() {
-    const url = "https://raw.githubusercontent.com/VRDog28/BrowserLinux/refs/heads/main/main.fs1";
+    const url = "https://raw.githubusercontent.com/VRDog28/BrowserLinux/main/main.fs2";
     const res = await fetch(url);
     if (!res.ok) {
-        throw new Error("Failed to fetch FS1");
+        throw new Error("Failed to fetch FS2");
     }
     return await res.text();
 }
@@ -804,7 +804,7 @@ async function boot() {
             if (!fs1Text) {
                 const [handle] = await window.showOpenFilePicker({
                     types: [{
-                        description: "FS1 Files",
+                        description: "FS1/FS2 Files",
                         accept: {
                             "text/plain": [".fs1", ".fs2"]
                         }
@@ -826,7 +826,7 @@ async function boot() {
                 fs1Text = await loadFS1FromURL();
                 window.fs1Text = fs1Text
             } catch (err) {
-                write("Failed to load FS1 from internet\n", "red");
+                write("Failed to load FS2 from internet\n", "red");
                 return;
             }
         }
