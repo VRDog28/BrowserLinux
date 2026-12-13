@@ -1,0 +1,345 @@
+fs1
+--folders
+/boot/default
+/boot/EFI
+/boot/EFI/browserlinux
+--files
+/boot/default/lake
+1
+/EFI/wave.efi
+/boot/EFI/browserlinuz64.efi
+92
+// BrowserLinux Boot Manager
+function parseArrayString(text) {
+
+    const match = text.match(/^[A-Z_]+=\[(.*)\]$/);
+
+    if (!match) {
+        return [];
+    }
+
+    return match[1]
+        .split(",")
+        .map(v => Number(v.trim()))
+        .filter(v => !Number.isNaN(v));
+}
+
+let entrys = parseArrayString(
+    window.fs.files["/EFI/browserlinux/browserlinuz64.cfg"]
+);
+
+
+if (entrys.length === 1) {
+
+    bootPartition(entrys[0]);
+}
+
+
+else if (entrys.length > 1) {
+    screen.innerHTML = "";
+    write("What operating system do you want to boot?\n\n");
+
+    for (let i = 0; i < entrys.length; i++) {
+
+        write(
+            `${i + 1}. Browserlinux (On partition ${entrys[i]})\n`
+        );
+    }
+
+    write("\nPress a number key to boot.\n");
+
+    async function bootListener(e) {
+
+        const key = Number(e.key);
+
+        if (
+            Number.isNaN(key) ||
+            key < 1 ||
+            key > entrys.length
+        ) {
+            return;
+        }
+
+        document.removeEventListener("keydown", bootListener);
+
+        const selectedPartition = entrys[key - 1];
+        screen.innerHTML = "";
+        await wait(1000);
+        bootPartition(selectedPartition);
+    }
+
+    document.addEventListener("keydown", bootListener);
+}
+
+else {
+
+    write("No boot entries found.\n");
+}
+
+async function bootPartition(partition) {
+
+    window.currentPartition = partition;
+
+    window.fs = await parseFS1(
+        await parseHelper(window.fs1Text, window.currentPartition)
+    );
+
+    let sda = window.fs1Text;
+
+    window.sda = sda;
+
+    if (window.fs.files["/dev/sda"] == "*") {
+
+        window.fs.files["/dev/sda"] = window.sda;
+
+    } else {
+
+        window.sda = window.fs.files["/dev/sda"];
+
+        sda = window.fs.files["/dev/sda"];
+    }
+
+    runFile("/krnl/kernel.js");
+}
+/boot/EFI/wave.efi
+227
+// WAVE
+// Reads /EFI/wave.cfg (written by wave-makecfg from /etc/default/wave).
+// Without that file, WAVE uses built-in defaults.
+
+function parseList(raw) {
+    const m = (raw || "").match(/^\[(.*)\]$/);
+    if (!m) return [];
+    return m[1].split(",").map(s => s.trim().replace(/^["']|["']$/g, "")).filter(Boolean);
+}
+
+function loadWaveConfig() {
+    const cfg = { default: 0, timeout: -1, detection: true, exclude: [], include: [], names: true };
+    const text = window.fs.files["/EFI/wave.cfg"];
+    if (!text) return cfg;
+    for (const line of text.split("\n")) {
+        const t = line.trim();
+        if (!t || t.startsWith("#")) continue;
+        const eq = t.indexOf("=");
+        if (eq < 1) continue;
+        const key = t.slice(0, eq).trim();
+        const val = t.slice(eq + 1).trim();
+        if (key === "DEFAULT" && /^\d+$/.test(val)) cfg.default = parseInt(val, 10);
+        else if (key === "TIMEOUT" && /^-?\d+$/.test(val)) cfg.timeout = parseInt(val, 10);
+        else if (key === "EFI_DETECTION") cfg.detection = val !== "false";
+        else if (key === "EFI_EXCLUDE") cfg.exclude = parseList(val).map(s => s.toLowerCase());
+        else if (key === "EFI_INCLUDE") cfg.include = parseList(val);
+        else if (key === "NAMES") cfg.names = val !== "false";
+    }
+    return cfg;
+}
+
+const waveCfg = loadWaveConfig();
+const SELF = "/EFI/wave.efi";
+
+function efiLabel(path) {
+    if (!waveCfg.names) return path;
+    const first = (window.fs.files[path] || "").split("\n")[0];
+    const label = first.replace(/^\s*\/\/\s*/, "").trim();
+    return label || path;
+}
+
+function isExcluded(path) {
+    const full = path.toLowerCase();
+    const base = full.slice(full.lastIndexOf("/") + 1);
+    return waveCfg.exclude.includes(full) || waveCfg.exclude.includes(base);
+}
+
+const efiPaths = [];
+if (waveCfg.detection) {
+    Object.keys(window.fs.files || {}).filter(p =>
+        p.startsWith("/EFI/") &&
+        p.toLowerCase().endsWith(".efi") &&
+        p !== SELF
+    ).sort().forEach(p => efiPaths.push(p));
+}
+for (const p of waveCfg.include) {
+    if (p !== SELF && window.fs.files[p] !== undefined && !efiPaths.includes(p)) {
+        efiPaths.push(p);
+    }
+}
+
+const entries = efiPaths
+    .filter(p => !isExcluded(p))
+    .map(p => ({ label: efiLabel(p), efi: p }));
+
+async function bootEntry(entry) {
+    await runFile(entry.efi);
+}
+
+const defaultIndex = waveCfg.default < entries.length ? waveCfg.default : 0;
+
+if (entries.length === 0) {
+    write("No boot entries found.\n");
+} else if (waveCfg.timeout === 0) {
+    await bootEntry(entries[defaultIndex]);
+} else {
+    const wave = document.createElement("div");
+    wave.style.position = "absolute";
+    wave.style.top = "0";
+    wave.style.left = "0";
+    wave.style.width = "100%";
+    wave.style.height = "100%";
+    wave.style.background = "#000";
+    wave.style.display = "flex";
+    wave.style.flexDirection = "column";
+    wave.style.alignItems = "center";
+    wave.style.justifyContent = "center";
+    wave.style.zIndex = "9999";
+    document.body.appendChild(wave);
+
+    // wrapper that sizes relative to the wave div
+    const wrap = document.createElement("div");
+    wrap.style.width = "30%";
+    wrap.style.marginTop = "-5%";
+    wave.appendChild(wrap);
+
+    const title = document.createElement("div");
+    title.textContent = "WAVE version 1.0.0";
+    title.style.color = "#aaa";
+    title.style.textAlign = "center";
+    title.style.fontSize = "13px";
+    title.style.lineHeight = "1.4";
+    title.style.marginBottom = "3px";
+    wrap.appendChild(title);
+
+    const listBox = document.createElement("div");
+    listBox.style.width = "100%";
+    listBox.style.height = "330px";
+    listBox.style.border = "1px solid #aaa";
+    listBox.style.overflow = "hidden";
+    listBox.style.paddingTop = "2px";
+    listBox.style.paddingBottom = "2px";
+    listBox.style.boxSizing = "border-box";
+    wrap.appendChild(listBox);
+
+    const footer = document.createElement("div");
+    footer.style.color = "#aaa";
+    footer.style.fontSize = "12px";
+    footer.style.lineHeight = "1.5";
+    footer.style.marginTop = "5px";
+    footer.innerHTML =
+        "Use the ↑ and ↓ keys to select which entry is highlighted.<br>" +
+        "Press enter to boot the selected OS.";
+    wrap.appendChild(footer);
+
+    const countdown = document.createElement("div");
+    countdown.style.color = "#aaa";
+    countdown.style.fontSize = "12px";
+    countdown.style.lineHeight = "1.5";
+    wrap.appendChild(countdown);
+
+    let selected = defaultIndex;
+    let booting = false;
+    let remaining = waveCfg.timeout;
+    let timer = null;
+
+    function showCountdown() {
+        countdown.textContent =
+            `The highlighted entry will boot automatically in ${remaining}s.`;
+    }
+
+    function cancelCountdown() {
+        if (timer === null) return;
+        clearInterval(timer);
+        timer = null;
+        countdown.textContent = "";
+    }
+
+    function render() {
+        listBox.innerHTML = "";
+        entries.forEach((entry, i) => {
+            const row = document.createElement("div");
+            row.style.display = "block";
+            row.style.fontSize = "11px";
+            row.style.lineHeight = "1.38";
+            row.style.padding = "0 6px";
+            row.style.whiteSpace = "nowrap";
+            row.style.cursor = "default";
+            row.style.boxSizing = "border-box";
+            row.style.width = "100%";
+            if (i === selected) {
+                row.style.background = "#aaa";
+                row.style.color = "#000";
+                row.textContent = "*" + entry.label;
+            } else {
+                row.style.background = "#000";
+                row.style.color = "#aaa";
+                row.textContent = " " + entry.label;
+            }
+            row.addEventListener("click", () => {
+                if (booting) return;
+                cancelCountdown();
+                selected = i;
+                render();
+            });
+            row.addEventListener("dblclick", () => {
+                if (booting) return;
+                cancelCountdown();
+                selected = i;
+                boot();
+            });
+            listBox.appendChild(row);
+        });
+    }
+
+    async function boot() {
+        if (booting) return;
+        booting = true;
+        cancelCountdown();
+        document.removeEventListener("keydown", keyHandler);
+        const entry = entries[selected];
+        wave.remove();
+        await bootEntry(entry);
+    }
+
+    function keyHandler(e) {
+        if (booting || e.repeat) return;
+        cancelCountdown(); // any key stops the timeout, like GRUB
+        if (e.key === "ArrowUp") {
+            e.preventDefault();
+            selected = (selected - 1 + entries.length) % entries.length;
+            render();
+        } else if (e.key === "ArrowDown") {
+            e.preventDefault();
+            selected = (selected + 1) % entries.length;
+            render();
+        } else if (e.key === "Enter") {
+            e.preventDefault();
+            boot();
+        }
+    }
+
+    document.addEventListener("keydown", keyHandler);
+    render();
+
+    if (remaining > 0) {
+        showCountdown();
+        timer = setInterval(() => {
+            remaining--;
+            if (remaining <= 0) {
+                boot();
+            } else {
+                showCountdown();
+            }
+        }, 1000);
+    }
+}
+/boot/EFI/browserlinux/browserlinuz64.cfg
+1
+ENTRYS=[1]
+--meta
+/boot/EFI
+2
+writepermission=4
+readpermission=4
+/boot/default
+2
+writepermission=4
+readpermission=4
+--end
